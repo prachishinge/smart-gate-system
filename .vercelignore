@@ -1,0 +1,12 @@
+data/
+react_frontend/
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+.git/
+.venv/
+venv/
+env/
+server.js
+test_suite.py

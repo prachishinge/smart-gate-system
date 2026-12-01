@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Runtime SQLite DB, reports & local violation test snapshots
+data/ppe_gate_system.db
+data/violations/*.jpg
+data/violations/*.png
+data/reports/*
+!data/.gitkeep
+
+# Node / React build artifacts
+node_modules/
+react_frontend/node_modules/
+react_frontend/dist/
+
+# Vercel / Environment / OS
+.vercel
+.env
+.env.*
+.DS_Store
+Thumbs.db

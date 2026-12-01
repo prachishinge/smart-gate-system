@@ -1,0 +1,1 @@
+# SmartGate AI Backend Package

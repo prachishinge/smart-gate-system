@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartGate AI - Safety Helmet & Shoes Detection (React.js + Node.js)</title>
+  <link rel="stylesheet" href="/style.css?v=50">
+  <link rel="stylesheet" href="/static/css/style.css?v=50">
+  <!-- React 18 & ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+</head>
+<body>
+
+  <div id="root" class="kiosk-wrapper">
+
+    <!-- Top Clean Brand Bar -->
+    <header class="kiosk-header">
+      <div class="kiosk-brand">
+        <span class="kiosk-logo">🛡️</span>
+        <div class="kiosk-title">
+          <h1>SmartGate AI</h1>
+          <p>Safety Helmet & Shoes Verification Gateway</p>
+        </div>
+      </div>
+
+      <div class="kiosk-controls">
+        <!-- Live Surveillance Toggle -->
+        <button id="btnToggleAutoScan" class="select-pill" style="cursor:pointer; font-weight:700; color:#0284c7; border-color:#38bdf8;" title="Toggle Continuous Optical Screening">
+          👁️ Live Inspection: Active
+        </button>
+
+        <!-- Alarm Sound Toggle -->
+        <button id="btnToggleAlarm" class="select-pill" style="cursor:pointer;" title="Toggle Alarm Sound">
+          🔔 Siren: ON
+        </button>
+
+        <select id="zoneSelect" class="select-pill" title="Select Zone">
+          <option value="zone_a">Zone A: Plant (Helmet + Shoes)</option>
+          <option value="zone_b">Zone B: Construction</option>
+          <option value="zone_c">Zone C: Fabrication</option>
+        </select>
+
+        <select id="voiceLangSelect" class="select-pill" title="Audio Language">
+          <option value="en">English</option>
+          <option value="hi">हिंदी (Hindi)</option>
+          <option value="mr">मराठी (Marathi)</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- Violation Alarm Notification Banner -->
+    <div id="alarmBanner" class="alarm-notification" style="display:none;">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span class="alarm-icon">🚨</span>
+        <span id="alarmBannerText">VIOLATION ALERT: Required PPE Missing! Turnstile Locked!</span>
+      </div>
+      <button id="btnSilenceAlarm" class="btn-silence">Mute Siren ✕</button>
+    </div>
+
+    <!-- Main Clean Kiosk Card (Pure White with Light Blue Glow) -->
+    <div class="kiosk-card">
+
+      <!-- LEFT: Clean Camera Viewport (No Black - Sky Blue Standby) -->
+      <div>
+        <div class="camera-frame">
+          <div class="cam-reticle-tl"></div>
+          <div class="cam-reticle-tr"></div>
+          <div class="cam-reticle-bl"></div>
+          <div class="cam-reticle-br"></div>
+          <span id="camBadge" class="camera-badge">CAMERA STANDBY</span>
+          <img id="cameraFeedImg" src="" alt="Camera Stream" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'640\' height=\'380\' viewBox=\'0 0 640 380\'><rect width=\'640\' height=\'380\' fill=\'%23f0f9ff\'/><circle cx=\'320\' cy=\'170\' r=\'45\' fill=\'%23e0f2fe\' stroke=\'%2338bdf8\' stroke-width=\'2\'/><path d=\'M305 170 h30 M320 155 v30\' stroke=\'%230284c7\' stroke-width=\'3\' stroke-linecap=\'round\'/><text x=\'50%25\' y=\'65%25\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%230284c7\' font-family=\'sans-serif\' font-size=\'15\' font-weight=\'bold\'>CLICK START WEBCAM BELOW</text><text x=\'50%25\' y=\'73%25\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%2364748b\' font-family=\'sans-serif\' font-size=\'12\'>Live AI Helmet &amp; Shoes Detection</text></svg>'">
+          <video id="webcamVideo" autoplay playsinline muted style="display:none;"></video>
+          <canvas id="detectionOverlayCanvas" width="640" height="480" style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:4; display:none;"></canvas>
+        </div>
+
+        <!-- Camera Control Bar: Start/Stop Webcam & CCTV -->
+        <div style="display:flex; gap:8px; margin-top:12px;">
+          <button id="btnToggleWebcamMain" class="btn-main-scan" style="flex:1; background:linear-gradient(135deg, #0284c7 0%, #0369a1 100%); display:flex; align-items:center; justify-content:center; gap:8px;">
+            <span>📷 Start Webcam</span>
+          </button>
+          <button id="btnToggleCctvMain" class="select-pill" style="cursor:pointer; padding:10px 16px; font-weight:700; color:#0284c7; border-color:#38bdf8;" title="Toggle CCTV 24/7 Stream">
+            🔴 CCTV Stream
+          </button>
+        </div>
+      </div>
+
+      <!-- RIGHT: Clean Decision & Checklist -->
+      <div class="decision-panel">
+
+        <!-- Access Status Pill -->
+        <div id="statusPill" class="status-pill status-approved">
+          <div id="statusTitle" class="status-title">GATE READY</div>
+          <div id="statusDesc" class="status-desc">Awaiting worker scan</div>
+        </div>
+
+        <!-- Worker Info Row -->
+        <div class="worker-row">
+          <span class="worker-avatar">👷</span>
+          <div class="worker-details">
+            <h3 id="workerName">Worker Awaiting Scan</h3>
+            <p id="workerMeta">ID: --- • Department: ---</p>
+          </div>
+        </div>
+
+        <!-- The 2 Required Items -->
+        <div class="gear-list">
+          <div class="gear-item">
+            <div class="gear-label">
+              <span>⛑️</span>
+              <span>Safety Helmet</span>
+            </div>
+            <span id="badgeHelmet" class="gear-tag tag-pass">READY</span>
+          </div>
+
+          <div class="gear-item">
+            <div class="gear-label">
+              <span>🥾</span>
+              <span>Safety Shoes</span>
+            </div>
+            <span id="badgeShoes" class="gear-tag tag-pass">READY</span>
+          </div>
+        </div>
+
+        <!-- Professional Industrial Optical PPE Status Bar -->
+        <div id="liveScanIndicator" class="live-scan-banner" style="background:#f8fafc; border:1px solid #cbd5e1; color:#0f172a; padding:12px 16px; border-radius:12px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span class="live-pulse-dot" style="width:9px; height:9px; background:#10b981; border-radius:50%; display:inline-block; box-shadow:0 0 6px rgba(16,185,129,0.7);"></span>
+            <span id="liveScanStatusText" style="font-weight:700; font-size:0.88rem; color:#0f172a; letter-spacing:0.01em;">
+              Optical PPE Screening • Live Inspection Active
+            </span>
+          </div>
+          <span id="liveScanSubText" style="font-size:0.72rem; background:#e0f2fe; color:#0284c7; border:1px solid #bae6fd; padding:3px 10px; border-radius:20px; font-weight:700; letter-spacing:0.04em;">
+            SYSTEM ACTIVE
+          </span>
+        </div>
+
+        <!-- Capture & Verify Button (User can click when photo is aligned, or let auto-scan do it after 1.5s) -->
+        <button id="btnScan" class="btn-main-scan" style="background:linear-gradient(135deg, #0284c7 0%, #0369a1 100%); margin-top:8px; padding:12px; font-size:0.90rem; font-weight:700; box-shadow:0 2px 10px rgba(2,132,199,0.25); display:flex; align-items:center; justify-content:center; gap:8px;">
+          <span>📸 Capture &amp; Verify Now (Click When Ready)</span>
+        </button>
+
+        <!-- Quick Test Chips -->
+        <div class="test-chips">
+          <button class="chip-btn active" data-scenario="compliant">🧪 Test: Pass</button>
+          <button class="chip-btn" data-scenario="missing_helmet">🧪 Test: No Helmet</button>
+          <button class="chip-btn" data-scenario="missing_shoes">🧪 Test: No Shoes</button>
+          <button id="btnTestSiren" class="chip-btn" style="color:#e11d48; border-color:#fecdd3; background:#fff1f2;">🚨 Test Siren</button>
+        </div>
+
+        <!-- Voice Announcement -->
+        <div class="voice-row">
+          <span id="voiceText">"SmartGate vision gateway online. Approach checkpoint for entry authorization."</span>
+          <button id="btnVoiceReplay" class="btn-speaker" title="Replay Audio">🔊</button>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Collapsible Recent Logs Link -->
+    <div id="toggleHistory" class="history-toggle-link">
+      ▼ View Recent Entry Logs
+    </div>
+
+    <!-- Collapsible Mini Table -->
+    <div id="historyCard" class="history-card">
+      <table class="mini-table">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Worker ID</th>
+            <th>Name</th>
+            <th>Helmet</th>
+            <th>Shoes</th>
+            <th>Gate Status</th>
+          </tr>
+        </thead>
+        <tbody id="historyTbody">
+          <tr>
+            <td colspan="6" style="text-align:center; padding:12px; color:var(--text-muted);">Loading logs...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <script src="/script.js?v=85"></script>
+  <script>
+    if (!window.initChips && !window.performScan) {
+      document.write('<script src="/static/js/app.js?v=85"><\/script>');
+    }
+  </script>
+</body>
+</html>
